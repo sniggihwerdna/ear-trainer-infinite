@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ear Trainer</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0d;
+    --bg2: #141414;
+    --bg3: #1a1a1a;
+    --border: #2a2a2a;
+    --text: #e0e0e0;
+    --muted: #555;
+    --accent1: #44aacc;
+    --accent2: #cc7722;
+    --accent3: #44bb66;
+    --accent4: #884488;
+    --accent5: #cc4444;
+    --drone-col: #88aaff;
+    --notch-col: #aacc88;
+    --fade-col:  #aaccff;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { font-size: 14px; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .app {
+    width: 100%;
+    max-width: 480px;
+    padding: 0 0 40px 0;
+  }
+
+  /* Header */
+  .header {
+    padding: 28px 24px 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 4px;
+  }
+  .header h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.1rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  /* Section */
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #444;
+    padding: 18px 24px 8px;
+  }
+  .sep { height: 1px; background: var(--border); margin: 12px 24px; }
+
+  /* Slider rows */
+  .row {
+    display: flex;
+    align-items: center;
+    padding: 4px 24px;
+    gap: 10px;
+  }
+  .row-label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    width: 120px;
+    flex-shrink: 0;
+  }
+  .row-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.9rem;
+    width: 72px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    background: #555;
+    border: 1px solid #888;
+    transition: background 0.15s;
+  }
+  input[type=range]:hover::-webkit-slider-thumb { background: #999; }
+
+  /* Display */
+  .display {
+    background: var(--bg2);
+    margin: 8px 24px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 16px 14px;
+    text-align: center;
+  }
+  .note-big {
+    font-family: 'Space Mono', monospace;
+    font-size: 4.2rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.3s;
+    min-height: 5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .note-big.hidden-note { color: #333 !important; }
+  .freq-lbl {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: #444;
+    margin-top: 4px;
+    min-height: 1.1em;
+  }
+  .hist-lbl {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: #333;
+    margin-top: 6px;
+    letter-spacing: 0.08em;
+    min-height: 1em;
+  }
+  .show-row {
+    display: flex;
+    justify-content: center;
+    margin-top: 10px;
+  }
+  .toggle-label {
+    font-size: 0.78rem;
+    color: #444;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    user-select: none;
+  }
+  .toggle-label input { accent-color: #555; }
+
+  /* Scale radios */
+  .scale-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px 24px 8px;
+  }
+  .scale-btn {
+    font-size: 0.72rem;
+    padding: 4px 8px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: #666;
+    border-radius: 3px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all 0.15s;
+  }
+  .scale-btn:hover { color: #999; border-color: #444; }
+  .scale-btn.active {
+    background: #1a2a1a;
+    border-color: #3a5a3a;
+    color: var(--accent3);
+  }
+
+  /* Block interval grid */
+  .interval-section { padding: 0 24px 4px; }
+  .uo-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .block-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    padding: 4px 8px;
+    border-radius: 3px;
+    border: 1px solid #333;
+    cursor: pointer;
+    background: var(--bg3);
+    color: #666;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+  }
+  .block-btn.blocked {
+    color: #333;
+    background: repeating-linear-gradient(
+      45deg,
+      #1a1a1a,
+      #1a1a1a 3px,
+      #222 3px,
+      #222 6px
+    );
+    border-color: #2a2a2a;
+  }
+  .irow {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-bottom: 3px;
+  }
+  .dir-lbl {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    width: 18px;
+    text-align: center;
+    color: #555;
+  }
+  .int-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    padding: 3px 6px;
+    border-radius: 2px;
+    border: 1px solid #2a2a2a;
+    cursor: pointer;
+    background: var(--bg3);
+    transition: all 0.15s;
+  }
+  .int-btn.up-ok   { color: var(--accent1); border-color: #225566; }
+  .int-btn.up-ok:hover   { border-color: var(--accent1); }
+  .int-btn.up-blocked { color: #223344; background: repeating-linear-gradient(45deg,#141414,#141414 2px,#1a1a1a 2px,#1a1a1a 5px); border-color: #1a1a1a; }
+  .int-btn.dn-ok   { color: var(--accent2); border-color: #554422; }
+  .int-btn.dn-ok:hover   { border-color: var(--accent2); }
+  .int-btn.dn-blocked { color: #443311; background: repeating-linear-gradient(45deg,#141414,#141414 2px,#1a1a1a 2px,#1a1a1a 5px); border-color: #1a1a1a; }
+
+  /* Transport */
+  .transport {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 24px 12px;
+    flex-wrap: wrap;
+  }
+  .start-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+    padding: 10px 22px;
+    background: #1a1a1a;
+    color: var(--text);
+    border: 1px solid #333;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+  .start-btn:hover { background: #222; border-color: #555; }
+  .start-btn.running { background: #3a0000; border-color: #880000; color: #ff8888; }
+  .hold-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    padding: 8px 14px;
+    background: #1a1a1a;
+    color: #555;
+    border: 1px solid #2a2a2a;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+  .hold-btn.active { background: #001a33; border-color: #004488; color: var(--accent1); }
+  .next-btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    padding: 8px 14px;
+    background: #0a1a0a;
+    color: #3a6644;
+    border: 1px solid #1a3a1a;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .next-btn:not(:disabled):hover { border-color: var(--accent3); color: var(--accent3); }
+  .next-btn:disabled { opacity: 0.3; cursor: default; }
+
+  /* Bias slider special */
+  .bias-track input[type=range] { background: #221100; }
+  .bias-track input[type=range]::-webkit-slider-thumb { background: #cc9933; border-color: #ffcc44; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Ear Trainer</h1>
+  </div>
+
+  <!-- Display -->
+  <div class="display">
+    <div class="note-big" id="noteBig" style="color:#333">—</div>
+    <div class="freq-lbl" id="freqLbl"></div>
+    <div class="hist-lbl" id="histLbl"></div>
+    <div class="show-row">
+      <label class="toggle-label">
+        <input type="checkbox" id="showNote" checked> Show note name
+      </label>
+    </div>
+  </div>
+
+  <!-- Transport -->
+  <div class="transport">
+    <button class="start-btn" id="startBtn">▶  Start  [space]</button>
+    <button class="hold-btn" id="holdBtn">Hold</button>
+    <button class="next-btn" id="nextBtn" disabled>Next  [space]</button>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- Pitch Range -->
+  <div class="section-label">Pitch Range</div>
+  <div class="row">
+    <span class="row-label">Low note</span>
+    <input type="range" id="loSlider" min="24" max="96" value="48">
+    <span class="row-val" id="loVal" style="color:var(--accent1)">C3</span>
+  </div>
+  <div class="row">
+    <span class="row-label">High note</span>
+    <input type="range" id="hiSlider" min="24" max="96" value="72">
+    <span class="row-val" id="hiVal" style="color:var(--accent2)">C5</span>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- Scale -->
+  <div class="section-label">Scale</div>
+  <div class="scale-grid" id="scaleGrid"></div>
+
+  <div class="sep"></div>
+
+  <!-- Tempo -->
+  <div class="section-label">Tempo</div>
+  <div class="row">
+    <span class="row-label">BPM</span>
+    <input type="range" id="bpmSlider" min="10" max="200" value="60">
+    <span class="row-val" id="bpmVal" style="font-size:1.1rem;font-weight:700">60</span>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- Crossfade / Fade -->
+  <div class="section-label">Crossfade / Fade</div>
+  <div class="row">
+    <span class="row-label">Crossfade tail</span>
+    <input type="range" id="xfadeSlider" min="0.1" max="2.0" step="0.1" value="1.0">
+    <span class="row-val" id="xfadeVal" style="color:var(--accent3)">1.0×</span>
+  </div>
+  <div class="row">
+    <span class="row-label">Fade-in time</span>
+    <input type="range" id="fadeinSlider" min="0.01" max="8.0" step="0.05" value="1.5">
+    <span class="row-val" id="fadeinVal" style="color:var(--fade-col)">1.50 s</span>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- Block Intervals -->
+  <div class="section-label">Block Intervals</div>
+  <div class="interval-section">
+    <div class="uo-row">
+      <button class="block-btn blocked" id="unisonBtn">unisons not ok</button>
+      <button class="block-btn blocked" id="octaveBtn">same note not ok</button>
+      <span style="font-size:0.7rem;color:#333">(any octave)</span>
+    </div>
+
+    <!-- Wide interval bias -->
+    <div class="row bias-track" style="padding:4px 0 2px">
+      <span class="row-label" style="color:#ccaa44">Wide bias</span>
+      <input type="range" id="biasSlider" min="1.0" max="4.0" step="0.1" value="2.5">
+      <span class="row-val" id="biasVal" style="color:#ffcc44">medium</span>
+    </div>
+
+    <!-- Interval buttons -->
+    <div id="intervalGrid"></div>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- Volume -->
+  <div class="section-label">Volume</div>
+  <div class="row">
+    <span class="row-label">Note volume</span>
+    <input type="range" id="volSlider" min="0" max="100" value="50">
+    <span class="row-val" id="volVal">50%</span>
+  </div>
+  <div class="row">
+    <span class="row-label">High note rolloff</span>
+    <input type="range" id="rolloffSlider" min="0" max="12" step="0.5" value="5">
+    <span class="row-val" id="rolloffVal" style="color:#cc88aa">5.0 dB/oct</span>
+  </div>
+  <div class="row">
+    <span class="row-label">Low note cut</span>
+    <input type="range" id="lowcutSlider" min="0" max="24" step="1" value="6">
+    <span class="row-val" id="lowcutVal" style="color:#cc88aa">6 dB</span>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- Drone -->
+  <div class="section-label">Drone</div>
+  <div class="row" style="padding-bottom:6px">
+    <label class="toggle-label" style="color:#666">
+      <input type="checkbox" id="droneOn" checked> Enable drone
+    </label>
+  </div>
+  <div class="row">
+    <span class="row-label">Drone note</span>
+    <input type="range" id="droneNoteSlider" min="24" max="60" value="37">
+    <span class="row-val" id="droneNoteVal" style="color:var(--drone-col)">C#2</span>
+  </div>
+  <div class="row">
+    <span class="row-label">Drone volume</span>
+    <input type="range" id="droneVolSlider" min="0" max="100" value="40">
+    <span class="row-val" id="droneVolVal" style="color:var(--drone-col)">40%</span>
+  </div>
+
+  <div class="sep"></div>
+
+  <!-- Notch Filter -->
+  <div class="section-label">Notch Filter</div>
+  <div class="row" style="padding-bottom:6px">
+    <label class="toggle-label" style="color:#666">
+      <input type="checkbox" id="notchOn" checked> Enable notch
+    </label>
+  </div>
+  <div class="row">
+    <span class="row-label">Notch freq</span>
+    <input type="range" id="notchFreqSlider" min="80" max="8000" value="450">
+    <span class="row-val" id="notchFreqVal" style="color:var(--notch-col)">450 Hz</span>
+  </div>
+  <div class="row">
+    <span class="row-label">Notch depth</span>
+    <input type="range" id="notchDepthSlider" min="0" max="100" value="50">
+    <span class="row-val" id="notchDepthVal" style="color:var(--notch-col)">50%</span>
+  </div>
+
+  <div style="height:30px"></div>
+</div>
+
+<script>
+// ── Constants ──────────────────────────────────────────────────────────────────
+const SR = 44100;
+const SEMITONE_NAMES = ["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
+const SCALES = {
+  "Chromatic":      [0,1,2,3,4,5,6,7,8,9,10,11],
+  "Major":          [0,2,4,5,7,9,11],
+  "Natural minor":  [0,2,3,5,7,8,10],
+  "Harmonic minor": [0,2,3,5,7,8,11],
+  "Melodic minor":  [0,2,3,5,7,9,11],
+  "Dorian":         [0,2,3,5,7,9,10],
+  "Mixolydian":     [0,2,4,5,7,9,10],
+  "Pentatonic maj": [0,2,4,7,9],
+  "Pentatonic min": [0,3,5,7,10],
+  "Blues":          [0,3,5,6,7,10],
+  "Whole tone":     [0,2,4,6,8,10],
+  "Diminished":     [0,2,3,5,6,8,9,11],
+};
+const INTERVAL_DEFS = [
+  {s:1,n:"m2"},{s:2,n:"M2"},{s:3,n:"m3"},{s:4,n:"M3"},
+  {s:5,n:"P4"},{s:6,n:"TT"},{s:7,n:"P5"},{s:8,n:"m6"},
+  {s:9,n:"M6"},{s:10,n:"m7"},{s:11,n:"M7"},{s:12,n:"Oct"}
+];
+const NOTE_COLORS = ["#884488","#4466cc","#44aacc","#44bb66","#bbaa22","#cc7722","#cc4444"];
+
+// ── State ──────────────────────────────────────────────────────────────────────
+let state = {
+  bpm: 60, volume: 0.5, midiLo: 48, midiHi: 72,
+  scaleMode: "Chromatic",
+  blockedUp: new Set(), blockedDown: new Set(),
+  blockUnison: true, blockOctave: true,
+  wideBias: 2.5, pitchRolloff: 5.0, lowCutDb: 6.0,
+  xfadeMult: 1.0, fadeinSec: 1.5,
+  holdMode: false,
+  droneOn: true, droneMidi: 37, droneVol: 0.4,
+  notchOn: true, notchFreq: 450, notchDepth: 0.5,
+  showNote: true,
+};
+let history = [];
+let recentNotes = [];
+let running = false;
+let audioCtx = null;
+let droneOsc = null, droneGain = null;
+let noteSchedTimeout = null;
+let nextNoteTime = 0;
+let pendingName = null, pendingFreq = null;
+let displayPoll = null;
+let masterGain = null;
+let notchFilter = null;
+let hpfFilter = null;
+let currentSource = null;
+let currentGainNode = null;
+
+// ── Helpers ────────────────────────────────────────────────────────────────────
+function midiToHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function midiToName(m) { return SEMITONE_NAMES[m % 12] + (Math.floor(m / 12) - 1); }
+
+function randomNote() {
+  let lo = state.midiLo, hi = state.midiHi;
+  if (lo > hi) [lo, hi] = [hi, lo];
+  const scaleSet = new Set(SCALES[state.scaleMode] || Array.from({length:12},(_,i)=>i));
+  let candidates = [];
+  for (let m = lo; m <= hi; m++) if (scaleSet.has(m % 12)) candidates.push(m);
+  if (!candidates.length) candidates = Array.from({length:hi-lo+1},(_,i)=>i+lo);
+
+  // Block recent (skip first = current)
+  const blockedRecent = new Set(recentNotes.slice(1, 9));
+  let filtered = candidates.filter(m => !blockedRecent.has(m));
+  if (filtered.length) candidates = filtered;
+
+  const last = recentNotes[0] ?? null;
+  if (last !== null) {
+    const lastPc = last % 12;
+    let allowed = [];
+    for (const m of candidates) {
+      const diff = m - last;
+      const semiDiff = Math.abs(diff);
+      const interval = semiDiff % 12;
+      if (semiDiff === 0) { if (!state.blockUnison) allowed.push(m); continue; }
+      if (state.blockOctave && m % 12 === lastPc) continue;
+      if (diff > 0 && state.blockedUp.has(interval)) continue;
+      if (diff < 0 && state.blockedDown.has(interval)) continue;
+      allowed.push(m);
+    }
+    if (allowed.length) candidates = allowed;
+  }
+
+  let choice;
+  const bias = state.wideBias;
+  if (last === null || Math.abs(bias - 1.0) < 0.05) {
+    choice = candidates[Math.floor(Math.random() * candidates.length)];
+  } else {
+    const weights = candidates.map(m => Math.max(1, Math.abs(m - last)) ** bias);
+    const total = weights.reduce((a,b) => a+b, 0);
+    let r = Math.random() * total;
+    choice = candidates[0];
+    for (let i = 0; i < candidates.length; i++) { r -= weights[i]; if (r <= 0) { choice = candidates[i]; break; } }
+  }
+  recentNotes.unshift(choice);
+  if (recentNotes.length > 10) recentNotes.pop();
+  return choice;
+}
+
+// ── Audio ──────────────────────────────────────────────────────────────────────
+function ensureCtx() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SR });
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = 1.0;
+
+    hpfFilter = audioCtx.createBiquadFilter();
+    hpfFilter.type = 'highpass';
+    hpfFilter.frequency.value = 100;
+    hpfFilter.Q.value = 0.707;
+
+    notchFilter = audioCtx.createBiquadFilter();
+    notchFilter.type = 'notch';
+    notchFilter.frequency.value = state.notchFreq;
+    notchFilter.Q.value = 0.707;
+
+    masterGain.connect(hpfFilter);
+    hpfFilter.connect(notchFilter);
+    notchFilter.connect(audioCtx.destination);
+  }
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function playNote(midi, startTime, dur, fadein, xfade) {
+  if (!audioCtx) return;
+
+  const freq = midiToHz(midi);
+  let vol = state.volume * 0.55;
+
+  // High note rolloff
+  if (state.pitchRolloff > 0) {
+    const refHz = midiToHz(60);
+    const octaves = Math.log2(Math.max(1, freq / refHz));
+    const dbCut = state.pitchRolloff * Math.max(0, octaves);
+    vol = Math.max(0.02, vol * Math.pow(10, -dbCut / 20));
+  }
+  // Low note cut
+  if (state.lowCutDb > 0) {
+    const refHz = midiToHz(60);
+    if (freq < refHz) {
+      const octBelow = Math.log2(refHz / Math.max(1, freq));
+      const frac = Math.min(1, octBelow / 3);
+      const dbCut = frac * state.lowCutDb;
+      vol = Math.max(0.01, vol * Math.pow(10, -dbCut / 20));
+    }
+  }
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = freq;
+
+  const holdEnd = startTime + dur;
+  const totalEnd = holdEnd + xfade;
+
+  gain.gain.setValueAtTime(0, startTime);
+  gain.gain.linearRampToValueAtTime(vol, startTime + Math.min(fadein, dur * 0.8));
+  gain.gain.setValueAtTime(vol, holdEnd);
+  gain.gain.linearRampToValueAtTime(0, totalEnd);
+
+  osc.connect(gain);
+  gain.connect(masterGain);
+  osc.start(startTime);
+  osc.stop(totalEnd + 0.05);
+
+  return osc;
+}
+
+function scheduleNote() {
+  if (!running || state.holdMode) return;
+  const now = audioCtx.currentTime;
+  if (nextNoteTime < now) nextNoteTime = now;
+
+  // Schedule ahead up to 0.5s
+  while (nextNoteTime < now + 0.5) {
+    const midi = randomNote();
+    const spb = 60.0 / Math.max(1, state.bpm);
+    const hold = 4 * spb;
+    const xfade = Math.min(hold * 2.0, hold * state.xfadeMult);
+    playNote(midi, nextNoteTime, hold, state.fadeinSec, xfade);
+    const name = midiToName(midi);
+    const freq = midiToHz(midi);
+    const capturedTime = nextNoteTime;
+    setTimeout(() => {
+      if (running) updateDisplay(name, freq, midi);
+    }, Math.max(0, (capturedTime - now) * 1000));
+    nextNoteTime += 4 * spb;
+  }
+
+  noteSchedTimeout = setTimeout(scheduleNote, 100);
+}
+
+function updateDisplay(name, freq, midi) {
+  history.push(name);
+  if (history.length > 8) history.shift();
+  document.getElementById('histLbl').textContent = history.join('   ');
+  if (state.showNote) {
+    const el = document.getElementById('noteBig');
+    const octave = Math.floor(midi / 12);
+    el.style.color = NOTE_COLORS[Math.min(octave, NOTE_COLORS.length - 1)];
+    el.textContent = name;
+    el.classList.remove('hidden-note');
+    document.getElementById('freqLbl').textContent = freq.toFixed(1) + ' Hz';
+  }
+}
+
+function playHoldNote() {
+  if (!running || !state.holdMode) return;
+  ensureCtx();
+  const midi = randomNote();
+  const spb = 60.0 / Math.max(1, state.bpm);
+  const hold = 4 * spb;
+  const xfade = Math.min(hold * 2.0, hold * state.xfadeMult);
+  const now = audioCtx.currentTime;
+  playNote(midi, now, hold, state.fadeinSec, xfade);
+  updateDisplay(midiToName(midi), midiToHz(midi), midi);
+}
+
+function startDrone() {
+  if (!audioCtx || !state.droneOn) return;
+  if (droneOsc) { droneOsc.stop(); droneOsc = null; }
+  droneOsc = audioCtx.createOscillator();
+  droneGain = audioCtx.createGain();
+  droneOsc.type = 'sine';
+  droneOsc.frequency.value = midiToHz(state.droneMidi);
+  droneGain.gain.value = state.droneVol * 0.35;
+  droneOsc.connect(droneGain);
+  droneGain.connect(masterGain);
+  droneOsc.start();
+}
+
+function stopDrone() {
+  if (droneOsc) { try { droneOsc.stop(); } catch(e){} droneOsc = null; }
+}
+
+function updateDrone() {
+  if (!running) return;
+  if (state.droneOn) {
+    if (!droneOsc) startDrone();
+    else {
+      droneOsc.frequency.value = midiToHz(state.droneMidi);
+      droneGain.gain.value = state.droneVol * 0.35;
+    }
+  } else stopDrone();
+}
+
+function updateNotch() {
+  if (!notchFilter) return;
+  notchFilter.frequency.value = state.notchOn ? state.notchFreq : 20000;
+  notchFilter.gain.value = state.notchOn ? -(state.notchDepth * 40) : 0;
+}
+
+function start() {
+  ensureCtx();
+  running = true;
+  history = []; recentNotes = [];
+  nextNoteTime = audioCtx.currentTime;
+  document.getElementById('startBtn').textContent = '■  Stop  [space]';
+  document.getElementById('startBtn').classList.add('running');
+  document.getElementById('noteBig').textContent = '—';
+  document.getElementById('noteBig').style.color = '#333';
+  document.getElementById('freqLbl').textContent = '';
+  document.getElementById('histLbl').textContent = '';
+  startDrone();
+  updateNotch();
+  if (!state.holdMode) scheduleNote();
+  else playHoldNote();
+}
+
+function stop() {
+  running = false;
+  clearTimeout(noteSchedTimeout);
+  stopDrone();
+  document.getElementById('startBtn').textContent = '▶  Start  [space]';
+  document.getElementById('startBtn').classList.remove('running');
+  document.getElementById('noteBig').textContent = '—';
+  document.getElementById('noteBig').style.color = '#333';
+  document.getElementById('freqLbl').textContent = '';
+}
+
+function toggle() { running ? stop() : start(); }
+
+// ── Build UI ────────────────────────────────────────────────────────────────────
+
+// Scale grid
+const scaleGrid = document.getElementById('scaleGrid');
+Object.keys(SCALES).forEach(name => {
+  const btn = document.createElement('button');
+  btn.className = 'scale-btn' + (name === 'Chromatic' ? ' active' : '');
+  btn.textContent = name;
+  btn.onclick = () => {
+    state.scaleMode = name;
+    scaleGrid.querySelectorAll('.scale-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  };
+  scaleGrid.appendChild(btn);
+});
+
+// Interval grid
+const igrid = document.getElementById('intervalGrid');
+['up','dn'].forEach((dir, di) => {
+  for (let row = 0; row < 2; row++) {
+    const rowEl = document.createElement('div');
+    rowEl.className = 'irow';
+    const lbl = document.createElement('span');
+    lbl.className = 'dir-lbl';
+    lbl.textContent = di === 0 ? '↑' : '↓';
+    lbl.style.color = di === 0 ? 'var(--accent1)' : 'var(--accent2)';
+    rowEl.appendChild(lbl);
+    const slice = INTERVAL_DEFS.slice(row * 6, row * 6 + 6);
+    slice.forEach(({s, n}) => {
+      const btn = document.createElement('button');
+      btn.className = 'int-btn ' + (di === 0 ? 'up-ok' : 'dn-ok');
+      btn.textContent = n;
+      btn.dataset.semi = s;
+      btn.dataset.dir = dir;
+      btn.onclick = () => {
+        const blocked = di === 0 ? state.blockedUp : state.blockedDown;
+        if (blocked.has(s)) { blocked.delete(s); btn.className = 'int-btn ' + (di===0?'up-ok':'dn-ok'); }
+        else { blocked.add(s); btn.className = 'int-btn ' + (di===0?'up-blocked':'dn-blocked'); }
+      };
+      rowEl.appendChild(btn);
+    });
+    igrid.appendChild(rowEl);
+  }
+});
+
+// ── Wire controls ──────────────────────────────────────────────────────────────
+function wire(id, fn) { document.getElementById(id).addEventListener('input', function() { fn(this.value); }); }
+
+wire('loSlider', v => { state.midiLo = +v; document.getElementById('loVal').textContent = midiToName(+v); });
+wire('hiSlider', v => { state.midiHi = +v; document.getElementById('hiVal').textContent = midiToName(+v); });
+wire('bpmSlider', v => { state.bpm = +v; document.getElementById('bpmVal').textContent = v; if(running && !state.holdMode) { clearTimeout(noteSchedTimeout); nextNoteTime = audioCtx.currentTime; scheduleNote(); } });
+wire('xfadeSlider', v => { state.xfadeMult = +v; document.getElementById('xfadeVal').textContent = (+v).toFixed(1)+'×'; });
+wire('fadeinSlider', v => { state.fadeinSec = +v; document.getElementById('fadeinVal').textContent = (+v).toFixed(2)+' s'; });
+wire('biasSlider', v => {
+  state.wideBias = +v;
+  const lbl = +v < 1.1 ? 'flat' : +v < 2.0 ? 'slight' : +v < 3.0 ? 'medium' : 'strong';
+  document.getElementById('biasVal').textContent = lbl;
+});
+wire('volSlider', v => { state.volume = +v/100; document.getElementById('volVal').textContent = v+'%'; });
+wire('rolloffSlider', v => { state.pitchRolloff = +v; document.getElementById('rolloffVal').textContent = +v<0.1?'off':(+v).toFixed(1)+' dB/oct'; });
+wire('lowcutSlider', v => { state.lowCutDb = +v; document.getElementById('lowcutVal').textContent = +v<0.5?'off':v+' dB'; });
+wire('droneNoteSlider', v => { state.droneMidi = +v; document.getElementById('droneNoteVal').textContent = midiToName(+v); updateDrone(); });
+wire('droneVolSlider', v => { state.droneVol = +v/100; document.getElementById('droneVolVal').textContent = v+'%'; if(droneGain) droneGain.gain.value = state.droneVol*0.35; });
+wire('notchFreqSlider', v => { state.notchFreq = +v; document.getElementById('notchFreqVal').textContent = Math.round(v)+' Hz'; updateNotch(); });
+wire('notchDepthSlider', v => { state.notchDepth = +v/100; document.getElementById('notchDepthVal').textContent = v+'%'; updateNotch(); });
+
+document.getElementById('droneOn').onchange = function() { state.droneOn = this.checked; updateDrone(); };
+document.getElementById('notchOn').onchange = function() { state.notchOn = this.checked; updateNotch(); };
+
+document.getElementById('showNote').onchange = function() {
+  state.showNote = this.checked;
+  const el = document.getElementById('noteBig');
+  if (!state.showNote) { el.textContent = '?'; el.style.color = '#333'; document.getElementById('freqLbl').textContent = ''; }
+  else if (history.length) { el.textContent = history[history.length-1]; el.style.color = '#eee'; }
+};
+
+document.getElementById('unisonBtn').onclick = function() {
+  state.blockUnison = !state.blockUnison;
+  this.classList.toggle('blocked', state.blockUnison);
+  this.textContent = state.blockUnison ? 'unisons not ok' : 'unisons ok';
+};
+document.getElementById('octaveBtn').onclick = function() {
+  state.blockOctave = !state.blockOctave;
+  this.classList.toggle('blocked', state.blockOctave);
+  this.textContent = state.blockOctave ? 'same note not ok' : 'same note ok';
+};
+
+document.getElementById('startBtn').onclick = toggle;
+
+document.getElementById('holdBtn').onclick = function() {
+  state.holdMode = !state.holdMode;
+  this.classList.toggle('active', state.holdMode);
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.disabled = !state.holdMode;
+  if (state.holdMode && running) {
+    clearTimeout(noteSchedTimeout);
+    playHoldNote();
+  } else if (!state.holdMode && running) {
+    nextNoteTime = audioCtx.currentTime;
+    scheduleNote();
+  }
+};
+
+document.getElementById('nextBtn').onclick = playHoldNote;
+
+document.getElementById('noteBig').onclick = function() {
+  if (!state.showNote && history.length) {
+    this.textContent = history[history.length-1];
+    this.style.color = '#eee';
+  }
+};
+
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && e.target === document.body) {
+    e.preventDefault();
+    if (state.holdMode && running) playHoldNote();
+    else toggle();
+  }
+});
+
+// init display
+document.getElementById('loVal').textContent = midiToName(48);
+document.getElementById('hiVal').textContent = midiToName(72);
+document.getElementById('droneNoteVal').textContent = midiToName(37);
+</script>
+</body>
+</html>
